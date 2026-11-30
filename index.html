@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tofino Boardriders Club</title>
+<meta name="description" content="Friendly local surf contests in Tofino, BC. Sign up for the next meet, see past results and join the newsletter.">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: dark banner with the next meet, a link row, then sign-up, results and newsletter as plain panels. */
+:root {
+  --bg: #E7ECED; --surface: #F6F9F9; --ink: #0D2230; --muted: #475E6B; --line: #C3D0D4;
+  --accent: #17657F; --accent-ink: #FFFFFF; --vest: #F2B134; --danger: #B3261E;
+  --hero-bg: #0D2230; --hero-fg: #EAF1F2; --hero-muted: #A9BDC6;
+  --font-display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0A1820; --surface: #112430; --ink: #E3ECEE; --muted: #9FB4BD; --line: #264150;
+    --accent: #58B4D3; --accent-ink: #06202B; --danger: #FF8A80; --hero-bg: #06121A; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5; }
+.in { max-width: 760px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; margin: 0; text-wrap: balance; }
+.eyebrow { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.95rem; margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+
+.hero { background: var(--hero-bg); color: var(--hero-fg); padding-block: 1.25rem 1.75rem; }
+.hero .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+.hero .top .eyebrow { color: var(--hero-muted); }
+.vests { display: flex; gap: 4px; }
+.vests i { display: block; width: 22px; height: 10px; border-radius: 2px; }
+.hero h1 { font-size: clamp(2.4rem, 9vw, 3.8rem); line-height: 0.98; margin-bottom: 1.1rem; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px 24px; margin: 0 0 1.1rem; }
+.facts div { min-width: 0; }
+.facts dt { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.85rem; color: var(--hero-muted); }
+.facts dd { margin: 0; font-size: 1.05rem; font-weight: 500; overflow-wrap: anywhere; }
+.rules { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rules li { border: 1px solid #3A5666; border-radius: 999px; padding: 3px 12px; font-size: 0.85rem; }
+.note { color: var(--hero-muted); margin: 1rem 0 0; font-size: 0.95rem; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 1rem; }
+.tabs a { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 1.15rem; text-decoration: none; color: var(--muted); padding: 8px 14px; border-bottom: 3px solid transparent; min-height: 44px; display: inline-flex; align-items: center; }
+.tabs a:hover { color: var(--ink); border-bottom-color: var(--vest); }
+
+main { padding-block: 1.25rem 3rem; display: flex; flex-direction: column; gap: 1.5rem; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem; scroll-margin-top: 1rem; }
+.panel h2 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+.panel .sub { color: var(--muted); margin: 0 0 1rem; font-size: 0.95rem; }
+fieldset { border: 0; padding: 0; margin: 0 0 1.5rem; min-width: 0; }
+legend { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 1.25rem; padding: 0; margin-bottom: 0.75rem; border-bottom: 3px solid var(--vest); display: inline-block; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid .full { grid-column: 1 / -1; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+label { font-weight: 600; font-size: 0.9rem; }
+.hint { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+input[type=text], input[type=email], input[type=tel], select, textarea {
+  font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 46px; width: 100%; min-width: 0;
+}
+textarea { min-height: 84px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 0.95rem; }
+.check input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px; min-height: 48px; padding: 10px 20px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); }
+button.ghost { background: transparent; color: var(--accent); }
+button:disabled { opacity: 0.6; cursor: default; }
+.err { color: var(--danger); font-weight: 600; margin: 0 0 12px; }
+.err:empty { display: none; }
+.banner { border-left: 4px solid var(--vest); background: var(--bg); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 0.92rem; margin-bottom: 1rem; }
+.sum { margin: 0 0 1rem; padding: 0; list-style: none; display: grid; gap: 2px; }
+.sum li { overflow-wrap: anywhere; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+details { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+summary { cursor: pointer; font-size: 0.9rem; color: var(--muted); min-height: 32px; }
+
+.meet-results { display: flex; flex-direction: column; gap: 20px; }
+.meet-results > div + div { border-top: 1px solid var(--line); padding-top: 20px; }
+.meet-results h3 { font-size: 1.35rem; }
+.meet-results .when { color: var(--muted); font-size: 0.95rem; margin: 2px 0 12px; }
+.divgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.divcard { min-width: 0; }
+.divcard h4 { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 1.1rem; margin: 0 0 6px; }
+.divcard ol { margin: 0; padding: 0; list-style: none; counter-reset: p; }
+.divcard li { counter-increment: p; display: flex; gap: 10px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.divcard li::before { content: counter(p); font-family: var(--font-display); font-weight: 700; min-width: 1.6em; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.divcard li:first-child { font-weight: 600; }
+.divcard li:first-child::before { background: var(--vest); color: #0D2230; border-radius: 4px; }
+footer { color: var(--muted); font-size: 0.85rem; padding-bottom: 2rem; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .panel { padding: 1rem; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="in">
+    <div class="top">
+      <p class="eyebrow">Tofino Boardriders Club</p>
+      <div class="vests" aria-hidden="true"><i style="background:#D4402B"></i><i style="background:#2A6FDB"></i><i style="background:#F5F5F5"></i><i style="background:#F2B134"></i></div>
+    </div>
+    <p class="eyebrow" style="margin-bottom:6px;color:var(--vest)">Next meet</p>
+    <h1 id="evTitle">Club meet</h1>
+    <dl class="facts">
+      <div><dt>Date</dt><dd id="evDate">Date to be announced</dd></div>
+      <div><dt>Beach</dt><dd id="evBeach">Beach to be announced</dd></div>
+      <div><dt>Sign-up and first heat</dt><dd id="evTime">9:00 am</dd></div>
+    </dl>
+    <ul class="rules">
+      <li>Friendly heats, no prizes</li>
+      <li>Shortboards</li>
+      <li>Catch green waves, compete safely</li>
+      <li>Ukee residents welcome</li>
+    </ul>
+    <p class="note" id="evNote"></p>
+  </div>
+</header>
+
+<nav class="in tabs" aria-label="Sections">
+  <a href="#sign-up">Sign up</a>
+  <a href="#results">Past results</a>
+  <a href="#newsletter">Newsletter</a>
+  <a href="https://www.instagram.com/tofinoboardridersclub" rel="noopener">Instagram</a>
+</nav>
+
+<main class="in">
+
+  <section class="panel" id="sign-up">
+    <div id="signupClosed" hidden>
+      <h2>Online sign-up is closed</h2>
+      <p class="sub" style="margin:0">Sign-up is on the beach at the start time above. Check Instagram for updates.</p>
+    </div>
+
+    <div id="signupOpen">
+      <h2>Sign up for the meet</h2>
+      <p class="sub">Sign up ahead of time so the heats are ready when you get to the beach. Signing up on the beach on the day is still fine.</p>
+      <div class="banner">Everyone signs the club waiver in person at the beach before their first heat. Under 19s need a parent or guardian to sign.</div>
+      <div class="banner" id="setupNote" hidden>Site setup needed: the owner has not yet added the sign-up link in index.html, so sign-ups cannot be saved.</div>
+
+      <form id="signupForm" novalidate>
+        <fieldset>
+          <legend>Rider</legend>
+          <div class="grid">
+            <div class="field full"><label for="f-name">Full name</label><input type="text" id="f-name" autocomplete="name"></div>
+            <div class="field"><label for="f-division">Division</label><select id="f-division"><option value="">Choose a division</option></select></div>
+            <div class="field"><label for="f-email">Email</label><input type="email" id="f-email" autocomplete="email" inputmode="email"></div>
+            <div class="field"><label for="f-phone">Phone</label><input type="tel" id="f-phone" autocomplete="tel" inputmode="tel"></div>
+            <div class="field full"><label for="f-notes">Notes <span class="hint">(optional: allergies, injuries, anything the beach crew should know)</span></label><textarea id="f-notes"></textarea></div>
+            <div class="field full"><label class="check"><input type="checkbox" id="f-board"><span>I ride a shortboard, can catch green waves and can compete safely in heats.</span></label></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Emergency contact</legend>
+          <div class="grid">
+            <div class="field"><label for="f-ecname">Contact name</label><input type="text" id="f-ecname" autocomplete="off"></div>
+            <div class="field"><label for="f-ecphone">Contact phone</label><input type="tel" id="f-ecphone" autocomplete="off" inputmode="tel"></div>
+          </div>
+        </fieldset>
+        <div class="hp" aria-hidden="true"><label>Website <input type="text" id="f-website" tabindex="-1" autocomplete="off"></label></div>
+        <p class="err" id="signupError" role="alert"></p>
+        <button type="submit" id="signupBtn">Sign up</button>
+      </form>
+    </div>
+
+    <div id="signupDone" class="stack" hidden tabindex="-1">
+      <h2>You're signed up</h2>
+      <p class="sub" style="margin:0">The club has your sign-up. Check in at the beach at the start time and sign the waiver there.</p>
+      <ul class="sum" id="doneList"></ul>
+      <div class="row"><button type="button" class="ghost" id="againBtn">Sign up another rider</button></div>
+    </div>
+  </section>
+
+  <section class="panel" id="results">
+    <h2>Past results</h2>
+    <p class="sub">Finishing order from our meets. First names only.</p>
+    <div class="meet-results" id="resultsList"></div>
+  </section>
+
+  <section class="panel" id="newsletter">
+    <h2>Club newsletter</h2>
+    <p class="sub">Meet dates, beaches and membership news by email.</p>
+    <form id="newsForm" class="stack" novalidate>
+      <div class="grid">
+        <div class="field"><label for="n-name">Name <span class="hint">(optional)</span></label><input type="text" id="n-name" autocomplete="name"></div>
+        <div class="field"><label for="n-email">Email</label><input type="email" id="n-email" autocomplete="email" inputmode="email"></div>
+      </div>
+      <div class="hp" aria-hidden="true"><label>Website <input type="text" id="n-website" tabindex="-1" autocomplete="off"></label></div>
+      <label class="check"><input type="checkbox" id="n-consent"><span id="consentText">Yes, email me news from the Tofino Boardriders Club. I can unsubscribe at any time.</span></label>
+      <p class="err" id="newsError" role="alert"></p>
+      <div class="row"><button type="submit" id="newsBtn">Subscribe</button></div>
+    </form>
+    <p id="newsDone" hidden style="margin:0"></p>
+    <details>
+      <summary>Unsubscribe</summary>
+      <form id="unsubForm" class="stack" novalidate style="margin-top:10px">
+        <div class="field"><label for="u-email">Email you subscribed with</label><input type="email" id="u-email" autocomplete="email" inputmode="email"></div>
+        <p class="err" id="unsubError" role="alert"></p>
+        <p id="unsubDone" hidden style="margin:0"></p>
+        <div class="row"><button type="submit" class="ghost" id="unsubBtn">Unsubscribe</button></div>
+      </form>
+    </details>
+  </section>
+
+  <footer>Tofino Boardriders Club. Your details go only to the club organizers for running meets and, if you subscribed, sending the newsletter.</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- the few things to edit ---------- */
+  var CONFIG = {
+    // Paste the Web app URL from Google Apps Script here (see Code.gs for the steps).
+    endpoint: "PASTE_YOUR_APPS_SCRIPT_URL_HERE",
+    divisions: ["Open Men", "Open Women", "Masters Men", "Masters Women", "U18 Boys", "U18 Girls", "U14 Boys", "U14 Girls"],
+    // Shown until the Google Sheet answers, and if it can't be reached. After setup, the sheet is the source of truth.
+    meet: { title: "Club meet", date: "", time: "9:00 am", beach: "Beach to be announced", note: "The beach is posted on Instagram at first light on meet day.", signupOpen: true },
+    results: [{
+      title: "October meet", dateISO: "2026-10-18", beach: "North Chesterman",
+      divisions: [
+        { name: "Open Men", places: ["Shea", "Harrison", "Kai", "Aaron", "Cole"] },
+        { name: "Open Women", places: ["Jasmine", "Aqua", "Jade", "Ella", "Savannah", "Snow"] },
+        { name: "Masters Women", places: ["Joey", "Sarah", "Laura", "Carley"] },
+        { name: "U18 Boys", places: ["Shea", "Mica", "Dusty", "Eddie", "Jules"] },
+        { name: "U18 Girls", places: ["Snow", "Ella", "Savannah", "Jade", "Bryna"] }
+      ]
+    }]
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function fmtDate(iso) {
+    if (!iso) return "";
+    var d = new Date(iso + "T12:00:00");
+    return isNaN(d) ? iso : d.toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  }
+  function endpointReady() { return /^https:\/\/script\.google\.com\//.test(CONFIG.endpoint); }
+
+  var meet = Object.assign({}, CONFIG.meet), results = CONFIG.results.slice();
+
+  /* ---------- render ---------- */
+  function meetLabel() { return (meet.title || "Club meet") + (meet.date ? " · " + fmtDate(meet.date) : ""); }
+
+  function renderMeet() {
+    $("evTitle").textContent = meet.title || "Club meet";
+    $("evDate").textContent = meet.date ? fmtDate(meet.date) : "Date to be announced";
+    $("evBeach").textContent = meet.beach || "Beach to be announced";
+    $("evTime").textContent = meet.time || "9:00 am";
+    $("evNote").textContent = meet.note || "";
+    $("evNote").hidden = !meet.note;
+    var done = !$("signupDone").hidden;
+    $("signupOpen").hidden = !meet.signupOpen || done;
+    $("signupClosed").hidden = !!meet.signupOpen || done;
+  }
+
+  function renderResults() {
+    var host = $("resultsList"); host.textContent = "";
+    results.slice().sort(function (a, b) { return (b.dateISO || "").localeCompare(a.dateISO || ""); }).forEach(function (r) {
+      var box = el("div");
+      box.appendChild(el("h3", null, r.title || "Club meet"));
+      box.appendChild(el("p", "when", [r.dateISO ? fmtDate(r.dateISO) : "", r.beach || ""].filter(Boolean).join(" · ")));
+      var g = el("div", "divgrid");
+      (r.divisions || []).forEach(function (d) {
+        var c = el("div", "divcard"); c.appendChild(el("h4", null, d.name));
+        var ol = el("ol"); (d.places || []).forEach(function (n) { ol.appendChild(el("li", null, n)); });
+        c.appendChild(ol); g.appendChild(c);
+      });
+      box.appendChild(g); host.appendChild(box);
+    });
+    if (!results.length) host.appendChild(el("p", "hint", "No results posted yet."));
+  }
+
+  (function init() {
+    var sel = $("f-division");
+    CONFIG.divisions.forEach(function (d) { var o = el("option", null, d); o.value = d; sel.appendChild(o); });
+    if (!endpointReady()) $("setupNote").hidden = false;
+    renderMeet(); renderResults();
+  })();
+
+  /* ---------- talk to the Google Sheet ---------- */
+  async function send(payload) {
+    var res = await fetch(CONFIG.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+    return res.json();
+  }
+  var NET_ERR = "We could not reach the sign-up system. Check your connection and try again, or message the club on Instagram.";
+
+  (async function loadLive() {
+    if (!endpointReady()) return;
+    try {
+      var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 8000);
+      var res = await fetch(CONFIG.endpoint, { signal: ctl.signal });
+      clearTimeout(t);
+      var d = await res.json();
+      if (!d || !d.ok) return;
+      if (d.meet) {
+        ["title", "time", "beach"].forEach(function (k) { if (typeof d.meet[k] === "string" && d.meet[k]) meet[k] = d.meet[k]; });
+        ["date", "note"].forEach(function (k) { if (typeof d.meet[k] === "string") meet[k] = d.meet[k]; });
+        if (typeof d.meet.signupOpen === "boolean") meet.signupOpen = d.meet.signupOpen;
+      }
+      if (Array.isArray(d.results) && d.results.length) results = d.results;
+      renderMeet(); renderResults();
+    } catch (e) { /* keep the built-in details */ }
+  })();
+
+  /* ---------- sign-up ---------- */
+  function val(id) { return $(id).value.trim(); }
+  function fail(msg, id) { $("signupError").textContent = msg; if (id) $(id).focus(); return false; }
+  function digits(s) { return s.replace(/\D/g, "").length; }
+
+  $("signupForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    $("signupError").textContent = "";
+    if (val("f-name").length < 2) return fail("Enter the rider's full name.", "f-name");
+    if (!val("f-division")) return fail("Choose a division.", "f-division");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val("f-email"))) return fail("Enter an email address that works, like name@example.com.", "f-email");
+    if (digits(val("f-phone")) < 7) return fail("Enter a phone number.", "f-phone");
+    if (!$("f-board").checked) return fail("Confirm that you ride a shortboard and can catch green waves and compete safely.", "f-board");
+    if (val("f-ecname").length < 2) return fail("Enter an emergency contact name.", "f-ecname");
+    if (digits(val("f-ecphone")) < 7) return fail("Enter an emergency contact phone number.", "f-ecphone");
+    if (!endpointReady()) return fail("Sign-up is not connected yet. Please message the club on Instagram.");
+
+    var payload = { type: "signup", meet: meetLabel(), name: val("f-name"), division: val("f-division"), email: val("f-email"), phone: val("f-phone"),
+      ecName: val("f-ecname"), ecPhone: val("f-ecphone"), notes: val("f-notes"), website: val("f-website") };
+    var btn = $("signupBtn"); btn.disabled = true; btn.textContent = "Signing up…";
+    try {
+      var d = await send(payload);
+      if (!d || !d.ok) { $("signupError").textContent = (d && d.error) || "The sign-up did not save. Please try again."; return; }
+      var ul = $("doneList"); ul.textContent = "";
+      [["Meet", payload.meet], ["Rider", payload.name], ["Division", payload.division]].forEach(function (r) {
+        var li = el("li"); li.appendChild(el("strong", null, r[0] + ": ")); li.appendChild(document.createTextNode(r[1])); ul.appendChild(li);
+      });
+      $("signupOpen").hidden = true; $("signupClosed").hidden = true; $("signupDone").hidden = false; $("signupDone").focus();
+    } catch (x) { $("signupError").textContent = NET_ERR; }
+    finally { btn.disabled = false; btn.textContent = "Sign up"; }
+  });
+
+  $("againBtn").addEventListener("click", function () {
+    ["f-name", "f-division", "f-notes"].forEach(function (id) { $(id).value = ""; });
+    $("f-board").checked = false;
+    $("signupDone").hidden = true; renderMeet(); $("f-name").focus();
+  });
+
+  /* ---------- newsletter ---------- */
+  $("newsForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var err = $("newsError"); err.textContent = "";
+    var email = val("n-email");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Enter an email address that works, like name@example.com."; $("n-email").focus(); return; }
+    if (!$("n-consent").checked) { err.textContent = "Tick the box to agree to get emails from the club."; $("n-consent").focus(); return; }
+    if (!endpointReady()) { err.textContent = "Sign-up is not connected yet. Please message the club on Instagram."; return; }
+    var btn = $("newsBtn"); btn.disabled = true; btn.textContent = "Subscribing…";
+    try {
+      var d = await send({ type: "newsletter", name: val("n-name"), email: email, consent: true, consentText: $("consentText").textContent, website: val("n-website") });
+      if (!d || !d.ok) { err.textContent = (d && d.error) || "Could not subscribe. Please try again."; return; }
+      $("newsForm").hidden = true; $("newsDone").hidden = false; $("newsDone").textContent = "You are subscribed. We will email " + email + " with club news.";
+    } catch (x) { err.textContent = NET_ERR; }
+    finally { btn.disabled = false; btn.textContent = "Subscribe"; }
+  });
+
+  $("unsubForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var err = $("unsubError"); err.textContent = ""; $("unsubDone").hidden = true;
+    var email = val("u-email");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Enter the email address you subscribed with."; $("u-email").focus(); return; }
+    if (!endpointReady()) { err.textContent = "Unsubscribe is not connected yet. Please message the club on Instagram."; return; }
+    var btn = $("unsubBtn"); btn.disabled = true;
+    try {
+      var d = await send({ type: "unsubscribe", email: email });
+      if (!d || !d.ok) { err.textContent = (d && d.error) || "Could not unsubscribe. Please try again."; return; }
+      $("unsubDone").hidden = false; $("unsubDone").textContent = "Done. " + email + " will not get any more club emails.";
+    } catch (x) { err.textContent = NET_ERR; }
+    finally { btn.disabled = false; }
+  });
+})();
+</script>
+</body>
+</html>
