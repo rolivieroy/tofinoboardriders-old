@@ -60,6 +60,68 @@
     return typeof n === "number" && Number.isFinite(n) ? n.toFixed(2) : "—";
   }
 
+function topTwoIndices(waves) {
+    var indexed = (waves || [])
+      .map(function (val, idx) { return { val: Number(val), idx: idx }; })
+      .filter(function (item) { return Number.isFinite(item.val); });
+
+    indexed.sort(function (a, b) { return b.val - a.val; });
+
+    var topIdx = {};
+    indexed.slice(0, 2).forEach(function (item) {
+      topIdx[item.idx] = true;
+    });
+    return topIdx;
+  }
+
+  function formatScore(n) {
+    return typeof n === "number" && Number.isFinite(n) ? n.toFixed(2) : "—";
+  }
+
+  function renderSurferList(places) {
+    var ol = el("ol", "surfer-list");
+    (places || []).forEach(function (entry) {
+      var surfer = typeof entry === "string"
+        ? { name: entry, score: null, waves: [] }
+        : entry;
+
+      var li = el("li", "surfer-item");
+      var btn = el("button", "surfer-btn");
+      btn.type = "button";
+      btn.setAttribute("aria-expanded", "false");
+
+      btn.appendChild(el("span", "surfer-name", surfer.name || "Surfer"));
+      btn.appendChild(el("strong", "surfer-score", formatScore(surfer.score)));
+
+      var breakdown = el("div", "wave-breakdown");
+      breakdown.hidden = true;
+
+      var waves = Array.isArray(surfer.waves) ? surfer.waves : [];
+      if (!waves.length) {
+        breakdown.appendChild(el("span", "wave-empty", "No wave scores recorded."));
+      } else {
+        var bestSet = topTwoIndices(waves);
+        waves.forEach(function (w, i) {
+          if (w === "" || w === null || w === undefined) return;
+          var chip = el("span", "wave-chip" + (bestSet[i] ? " is-best" : ""));
+          chip.textContent = "W" + (i + 1) + ": " + formatScore(Number(w));
+          breakdown.appendChild(chip);
+        });
+      }
+
+      btn.addEventListener("click", function () {
+        var expanded = btn.getAttribute("aria-expanded") === "true";
+        btn.setAttribute("aria-expanded", String(!expanded));
+        breakdown.hidden = expanded;
+      });
+
+      li.appendChild(btn);
+      li.appendChild(breakdown);
+      ol.appendChild(li);
+    });
+    return ol;
+  }
+
   function renderResults() {
     var host = $("resultsList"); if (!host) return;
     host.textContent = "";
@@ -79,49 +141,18 @@
       (r.divisions || []).forEach(function (d) {
         var c = el("div", "divcard");
         c.appendChild(el("h4", null, d.name));
-        var ol = el("ol", "surfer-list");
 
-        (d.places || []).forEach(function (entry) {
-          var surfer = typeof entry === "string"
-            ? { name: entry, score: null, waves: [] }
-            : entry;
+        var heats = Array.isArray(d.heats) && d.heats.length
+          ? d.heats
+          : [{ name: "", places: d.places || [] }];
 
-          var li = el("li", "surfer-item");
-          var btn = el("button", "surfer-btn");
-          btn.type = "button";
-          btn.setAttribute("aria-expanded", "false");
-
-          btn.appendChild(el("span", "surfer-name", surfer.name || "Surfer"));
-          btn.appendChild(el("strong", "surfer-score", formatScore(surfer.score)));
-
-          var breakdown = el("div", "wave-breakdown");
-          breakdown.hidden = true;
-
-          var waves = Array.isArray(surfer.waves) ? surfer.waves : [];
-          if (!waves.length) {
-            breakdown.appendChild(el("span", "wave-empty", "No wave scores recorded."));
-          } else {
-            var bestSet = topTwoIndices(waves);
-            waves.forEach(function (w, i) {
-              if (w === "" || w === null || w === undefined) return;
-              var chip = el("span", "wave-chip" + (bestSet[i] ? " is-best" : ""));
-              chip.textContent = "W" + (i + 1) + ": " + formatScore(Number(w));
-              breakdown.appendChild(chip);
-            });
+        heats.forEach(function (h) {
+          if (h.name) {
+            c.appendChild(el("h5", "heat-title", h.name));
           }
-
-          btn.addEventListener("click", function () {
-            var expanded = btn.getAttribute("aria-expanded") === "true";
-            btn.setAttribute("aria-expanded", String(!expanded));
-            breakdown.hidden = expanded;
-          });
-
-          li.appendChild(btn);
-          li.appendChild(breakdown);
-          ol.appendChild(li);
+          c.appendChild(renderSurferList(h.places));
         });
 
-        c.appendChild(ol);
         g.appendChild(c);
       });
 
