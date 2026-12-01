@@ -90,7 +90,7 @@ summary { cursor: pointer; font-size: 0.9rem; color: var(--muted); min-height: 3
   border-radius: 6px; /* Optional: softens the corners */
 }
 .divcard h4 { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 1.1rem; margin: 0 0 6px; }
-.divcard ol { margin: 0; padding: 0; list-style: none; counter-reset: p; }
+.divcard ol { margin: 0; padding: 0; list-style: none; counter-reset: p; background-color: rgba(0, 0, 0, 0.05);}
 .divcard li { counter-increment: p; display: flex; gap: 10px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .divcard li::before { content: counter(p); font-family: var(--font-display); font-weight: 700; min-width: 1.6em; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
 .divcard li:first-child { font-weight: 600; }
