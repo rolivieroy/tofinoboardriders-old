@@ -20,7 +20,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
   margin: 0 auto;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-}h1, h2, h3 { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; margin: 0; text-wrap: balance; }
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; margin: 0; text-wrap: balance; }
 .eyebrow { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.95rem; margin: 0; }
 a { color: var(--accent); text-underline-offset: 3px; }
 
@@ -102,6 +103,20 @@ footer { color: var(--muted); font-size: 0.85rem; padding-bottom: 2rem; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 
+.heat-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 12px 0 4px;
+}
+
+.heat-title:first-of-type {
+  margin-top: 6px;
+}
+
 .surfer-btn {
   width: 100%;
   display: flex;
@@ -136,5 +151,6 @@ footer { color: var(--muted); font-size: 0.85rem; padding-bottom: 2rem; }
 
 .wave-chip.is-best {
   background: #d8f5d0;
+  color: #0d2230;
   font-weight: 600;
 }
