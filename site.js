@@ -46,15 +46,15 @@
     var host = $("resultsList"); if (!host) return;
     host.textContent = "";
     if (loadingResults) {
-      var ld = el("div", "loading"); ld.setAttribute("role", "status");
+      var lp = el("section", "panel"), ld = el("div", "loading"); ld.setAttribute("role", "status");
       var sp = el("span", "spin"); sp.setAttribute("aria-hidden", "true");
       ld.appendChild(sp); ld.appendChild(document.createTextNode("Loading results\u2026"));
-      host.appendChild(ld);
+      lp.appendChild(ld); host.appendChild(lp);
       return;
     }
     results.slice().sort(function (a, b) { return (b.dateISO || "").localeCompare(a.dateISO || ""); }).forEach(function (r) {
-      var box = el("div");
-      box.appendChild(el("h3", null, r.title || "Club meet"));
+      var box = el("section", "panel");
+      box.appendChild(el("h2", null, r.title || "Club meet"));
       box.appendChild(el("p", "when", [r.dateISO ? fmtDate(r.dateISO) : "", r.beach || ""].filter(Boolean).join(" · ")));
       var g = el("div", "divgrid");
       (r.divisions || []).forEach(function (d) {
@@ -64,7 +64,7 @@
       });
       box.appendChild(g); host.appendChild(box);
     });
-    if (!results.length) host.appendChild(el("p", "hint", "No results posted yet."));
+    if (!results.length) { var ep = el("section", "panel"); ep.appendChild(el("p", "hint", "No results posted yet.")); host.appendChild(ep); }
   }
 
   if ($("f-division")) {
