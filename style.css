@@ -85,8 +85,8 @@ summary { cursor: pointer; font-size: 0.9rem; color: var(--muted); min-height: 3
 }.divcard { min-width: 0; }
 .divcard {
   min-width: 0;
-  background-color: rgba(0, 0, 0, 0.5); /* Adjust 0.25 to change darkness */
-  padding: 12px; /* Optional: adds breathing room inside the shaded box */
+  background-color: rgba(0, 0, 0, 0.15); /* Adjust 0.25 to change darkness */
+  padding: 8px; /* Optional: adds breathing room inside the shaded box */
   border-radius: 6px; /* Optional: softens the corners */
 }
 .divcard h4 { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 1.1rem; margin: 0 0 6px; }
