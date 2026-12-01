@@ -9,16 +9,7 @@
     divisions: ["Open Men", "Open Women", "Masters Men", "Masters Women", "U18 Boys", "U18 Girls", "U14 Boys", "U14 Girls"],
     // Shown until the Google Sheet answers, and if it can't be reached. After setup, the sheet is the source of truth.
     meet: { title: "Club meet", date: "", time: "9:00 am", beach: "Beach to be announced", note: "The beach is posted on Instagram at first light on meet day.", signupOpen: true },
-    results: [{
-      title: "October meet", dateISO: "2026-10-18", beach: "North Chesterman",
-      divisions: [
-        { name: "Open Men", places: ["Shea", "Harrison", "Kai", "Aaron", "Cole"] },
-        { name: "Open Women", places: ["Jasmine", "Aqua", "Jade", "Ella", "Savannah", "Snow"] },
-        { name: "Masters Women", places: ["Joey", "Sarah", "Laura", "Carley"] },
-        { name: "U18 Boys", places: ["Shea", "Mica", "Dusty", "Eddie", "Jules"] },
-        { name: "U18 Girls", places: ["Snow", "Ella", "Savannah", "Jade", "Bryna"] }
-      ]
-    }]
+    results: []
   };
 
   var $ = function (id) { return document.getElementById(id); };
