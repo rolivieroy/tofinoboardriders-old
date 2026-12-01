@@ -9,7 +9,7 @@
     divisions: ["Open Men", "Open Women", "Masters Men", "Masters Women", "U18 Boys", "U18 Girls", "U14 Boys", "U14 Girls"],
     // Shown until the Google Sheet answers, and if it can't be reached. After setup, the sheet is the source of truth.
     meet: { title: "December meet", date: "", time: "9:00 am", beach: "Beach to be announced", note: "The beach is posted on Instagram at first light on meet day.", signupOpen: true },
-   
+    results: []
   };
 
   var $ = function (id) { return document.getElementById(id); };
