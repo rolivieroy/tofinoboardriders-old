@@ -111,7 +111,7 @@
       if (val("f-name").length < 2) return fail("Enter the rider's full name.", "f-name");
       if (!val("f-division")) return fail("Choose a division.", "f-division");
       if (!EMAIL.test(val("f-email"))) return fail("Enter an email address that works, like name@example.com.", "f-email");
-      if (digits(val("f-phone")) < 7) return fail("Enter a phone number.", "f-phone");
+      if (val("f-phone") && digits(val("f-phone")) < 7) return fail("Enter a phone number.", "f-phone");
       if (!$("f-board").checked) return fail("Confirm that you ride a shortboard and can catch green waves and compete safely.", "f-board");
       if (val("f-ecname").length < 2) return fail("Enter an emergency contact name.", "f-ecname");
       if (digits(val("f-ecphone")) < 7) return fail("Enter an emergency contact phone number.", "f-ecphone");
