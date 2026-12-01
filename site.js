@@ -5,10 +5,10 @@
   /* ---------- the few things to edit ---------- */
   var CONFIG = {
     // Paste the Web app URL from Google Apps Script here (see Code.gs for the steps).
-    endpoint: "https://script.google.com/macros/s/AKfycbwPO1HqHrQ3XNAVMEG6QNUo8rh4sYTeAMWcLB6KTPnBHufzLiRt3gRBps-s5l_ZELgf/execE",
+    endpoint: "https://script.google.com/macros/s/AKfycbwh1r7OEQSSbaKW5xr0XOXx4z05QemGkMRCxJVND5iIWkzIM_7b4rzSyntEO5uCrak7/exec",
     divisions: ["Open Men", "Open Women", "Masters Men", "Masters Women", "U18 Boys", "U18 Girls", "U14 Boys", "U14 Girls"],
     // Shown until the Google Sheet answers, and if it can't be reached. After setup, the sheet is the source of truth.
-    meet: { title: "Club meet", date: "", time: "9:00 am", beach: "Beach to be announced", note: "The beach is posted on Instagram at first light on meet day.", signupOpen: true },
+    meet: { title: "December meet", date: "", time: "9:00 am", beach: "Beach to be announced", note: "The beach is posted on Instagram at first light on meet day.", signupOpen: true },
     results: [{
       title: "October meet", dateISO: "2026-10-18", beach: "North Chesterman",
       divisions: [
