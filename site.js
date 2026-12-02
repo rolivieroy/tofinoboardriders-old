@@ -5,7 +5,7 @@
   /* ---------- the few things to edit ---------- */
   var CONFIG = {
     // The Web app URL from Google Apps Script (see Code.gs for the steps).
-    endpoint: "https://script.google.com/macros/s/AKfycbzAkq5uPup8Z5TqHWFrdz2KxmgqjgiqG7H-D3yvrS87X45WgkcLJEKRJbgx2DNTbzud/exec",
+    endpoint: "https://script.google.com/macros/s/AKfycbwE9GdoYtBCYdUBz0urd1dXmit-PEkavRWyLU660XQU6QRsIeztE4OcRjgSjCgDUUm1/exec",
     divisions: ["Open Men", "Open Women", "Masters Men", "Masters Women", "U18 Boys", "U18 Girls", "U14 Boys", "U14 Girls"],
     // Shown until the Google Sheet answers, and if it can't be reached. After setup, the sheet is the source of truth.
     meet: { title: "December meet", date: "", time: "9:00 am", beach: "Beach to be announced", note: "The beach is posted on Instagram at first light on meet day.", signupOpen: true },
