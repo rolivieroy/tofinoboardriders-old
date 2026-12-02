@@ -154,3 +154,38 @@ table.standings { border-collapse: collapse; width: 100%; font-variant-numeric: 
 
 .surfer-btn.no-expand::after { display: none; }
 .surfer-btn.no-expand { cursor: default; }
+
+/* ---------- judges page ---------- */
+.jbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; font-size: 1.1rem; color: var(--muted); }
+button.small { min-height: 40px; padding: 6px 14px; font-size: 0.9rem; }
+button.danger { color: var(--danger); border-color: var(--danger); }
+.seg { display: flex; gap: 0; margin: 4px 0 8px; max-width: 520px; }
+.segbtn { flex: 1; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 0; min-height: 52px; font-size: 1.05rem; }
+.segbtn:first-child { border-radius: 8px 0 0 8px; } .segbtn:last-child { border-radius: 0 8px 8px 0; } .segbtn + .segbtn { border-left: 0; }
+.segbtn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.jnote { min-height: 1.4em; margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); }
+.jnote.bad { color: var(--danger); font-weight: 600; }
+.jcard { border-top: 1px solid var(--line); padding: 12px 0 14px; display: flex; flex-direction: column; gap: 10px; }
+.jtop { display: flex; align-items: center; gap: 12px; }
+.jtop .rk { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; min-width: 1.9em; text-align: center; color: var(--muted); border-radius: 4px; }
+.jcard.lead .jtop .rk { background: var(--vest); color: #0D2230; }
+.jtop .who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.jtop .tot { font-family: var(--font-display); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.nm-btn { all: unset; cursor: pointer; font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; min-height: 32px; display: flex; align-items: center; }
+.nm-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.jchips { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 3.4rem; }
+.jchip { display: inline-flex; align-items: baseline; gap: 6px; min-height: 38px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.jchip small { color: var(--muted); font-size: 0.72rem; }
+.jchip.best { background: var(--vest); border-color: var(--vest); color: #0D2230; font-weight: 700; }
+.jchip.best small { color: #0D2230; }
+.jchip.editing { outline: 3px solid var(--accent); outline-offset: 1px; }
+.jrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.jcard .jrow { padding-left: 3.4rem; }
+.jadd { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.jlabel { font-weight: 600; font-size: 0.9rem; color: var(--muted); }
+.jinput { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 48px; flex: 1; min-width: 8rem; max-width: 100%; }
+.jinput:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 560px) { .jchips, .jcard .jrow { padding-left: 0; } }
+.jacts { display: flex; gap: 8px; }
+.panel > button.small { margin-top: 4px; }
+input[type=date] { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 46px; width: 100%; min-width: 0; }
