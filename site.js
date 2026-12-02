@@ -91,8 +91,9 @@
       btn.appendChild(who);
       btn.appendChild(el("strong", "tot", s.waves.length || s.total ? score(s.total) : "—"));
       var panel = el("div", "waves"); panel.hidden = !open;
-      if (!s.waves.length) panel.appendChild(el("span", "wave-empty", "No wave scores yet."));
-      else s.waves.forEach(function (w, i) {
+          if (!s.waves.length) panel.appendChild(el("span", "wave-empty", "No wave scores yet."));
+      else panel.appendChild(el("span", "waves-label", "Waves"));
+      if (s.waves.length) s.waves.forEach(function (w, i) {
         var chip = el("span", "wave" + (s.best.indexOf(i) >= 0 ? " best" : ""));
         chip.appendChild(el("small", null, "W" + (i + 1))); chip.appendChild(document.createTextNode(score(w)));
         panel.appendChild(chip);
