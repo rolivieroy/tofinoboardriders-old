@@ -198,3 +198,8 @@ input[type=date] { font: inherit; font-size: 16px; color: var(--ink); background
 .badge.closed { font-family: var(--font-body); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; background: var(--muted); color: #fff; padding: 2px 9px; border-radius: 999px; display: inline-flex; align-items: center; }
 .jrow.past { align-items: center; justify-content: space-between; }
 .nm-btn:is(span) { cursor: default; }
+
+/* panel judging */
+.wave .wj { display: block; font-size: 0.68rem; color: var(--muted); letter-spacing: 0; margin-top: 2px; white-space: nowrap; }
+.jchip .cn { display: block; font-size: 0.66rem; color: var(--muted); }
+.seatbar { padding-bottom: 10px; }
