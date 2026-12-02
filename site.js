@@ -237,8 +237,9 @@
     function isHead() { return !seat || seat === 1; }
     function setTitle() { try { document.title = (seat ? "Judge " + seat : "Judges") + " · Tofino Boardriders Club"; } catch (e) {} }
     var confirmClose = false, role = "judge", past = [], tool = null, orgNote = "", orgBad = false, orgOpen = false;
-    try { code = sessionStorage.getItem("tbcJudgeCode") || ""; var sp = JSON.parse(sessionStorage.getItem("tbcJudgePick") || "null"); if (sp) pick = sp; } catch (e) {}
-    function keep() { try { sessionStorage.setItem("tbcJudgeCode", code); sessionStorage.setItem("tbcJudgePick", JSON.stringify(pick)); } catch (e) {} }
+    var seatPicked = seatLocked;
+    try { code = sessionStorage.getItem("tbcJudgeCode") || ""; if (!seatLocked && code) { var ss = sessionStorage.getItem("tbcJudgeSeat"); if (ss !== null) { seat = parseInt(ss, 10) || 0; seatLocked = seat > 0; seatPicked = true; } } var sp = JSON.parse(sessionStorage.getItem("tbcJudgePick") || "null"); if (sp) pick = sp; } catch (e) {}
+    function keep() { try { sessionStorage.setItem("tbcJudgeSeat", String(seat)); } catch (e) {} try { sessionStorage.setItem("tbcJudgeCode", code); sessionStorage.setItem("tbcJudgePick", JSON.stringify(pick)); } catch (e) {} }
     function call(payload) { return send(Object.assign({ code: code }, payload)); }
     var SAVE_ERR = "Not saved. Check your connection and try again.";
 
@@ -246,7 +247,12 @@
       host.textContent = "";
       var p = el("section", "panel"), f = el("form", "stack"); f.noValidate = true;
       p.appendChild(el("h2", null, "Judges"));
-      p.appendChild(el("p", "sub", "Enter the judges' code from the organizer."));
+      p.appendChild(el("p", "sub", "Choose who you are, then enter the judges' code from the organizer."));
+      p.appendChild(el("p", "level", "Log in as"));
+      p.appendChild(tabRow([{ id: "1", label: "Judge 1", sub: "head judge" }, { id: "2", label: "Judge 2" }, { id: "3", label: "Judge 3" }, { id: "4", label: "Judge 4" }, { id: "0", label: "Organizer", sub: "solo scoring" }],
+        seatPicked ? String(seat) : "", "Log in as", function (id) {
+          var typed = ($("j-code") || {}).value || ""; seat = parseInt(id, 10); seatPicked = true; showLogin(""); $("j-code").value = typed; $("j-code").focus();
+        }));
       var fld = el("div", "field"), lb = el("label", null, "Judges' code"); lb.setAttribute("for", "j-code");
       var inp = el("input"); inp.type = "password"; inp.id = "j-code"; inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "off");
       fld.appendChild(lb); fld.appendChild(inp);
@@ -255,6 +261,7 @@
       f.appendChild(fld); f.appendChild(err); f.appendChild(btn); p.appendChild(f); host.appendChild(p);
       f.addEventListener("submit", function (e) {
         e.preventDefault();
+        if (!seatPicked) { err.textContent = "Tap Judge 1, 2, 3, 4 or Organizer first."; return; }
         if (!inp.value) { err.textContent = "Enter the code."; return; }
         btn.disabled = true; btn.textContent = "Checking…";
         login(inp.value, function (m) { err.textContent = m; btn.disabled = false; btn.textContent = "Log in"; });
@@ -265,11 +272,17 @@
       code = c;
       call({ type: "judge_state" }).then(function (d) {
         if (!d || !d.ok) { code = ""; keep(); fail((d && d.error) || "Could not log in."); return; }
-        applyState(d); keep(); draw();
+        applyState(d); seatLocked = seat > 0; keep(); startPolling(); setTitle();
+        try { history.replaceState(null, "", seat ? "?seat=" + seat : location.pathname); } catch (e) {}
+        draw();
       }).catch(function () { fail("We could not reach the scoring system. Check your connection and try again."); });
     }
     function applyState(d) { meets = d.meets || []; role = d.role || "judge"; past = d.past || []; }
-    function logout() { code = ""; heat = null; clearInterval(pollTimer); try { sessionStorage.removeItem("tbcJudgeCode"); } catch (e) {} showLogin(""); }
+    function logout() {
+      code = ""; heat = null; clearInterval(pollTimer); seatPicked = false;
+      try { sessionStorage.removeItem("tbcJudgeCode"); sessionStorage.removeItem("tbcJudgeSeat"); } catch (e) {}
+      try { history.replaceState(null, "", location.pathname); } catch (e) {} seat = 0; seatLocked = false; setTitle(); showLogin("");
+    }
 
     function findMeet() { for (var i = 0; i < meets.length; i++) if (meets[i].tab === pick.tab) return meets[i]; return null; }
     function patchMeets() { // keep the pickers' status and counts in step with what was just saved; true if they changed
