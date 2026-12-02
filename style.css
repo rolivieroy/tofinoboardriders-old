@@ -151,3 +151,4 @@ table.standings { border-collapse: collapse; width: 100%; font-variant-numeric: 
 .sr { position: absolute; left: -9999px; }
 .standings tr.top .rk { background: none; color: var(--ink); border-radius: 0; text-align: left; }
 @media (max-width: 560px) { .tabs a { padding: 8px 10px; font-size: 1.05rem; } }
+.waves-label { flex-basis: 100%; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85rem; color: var(--muted); }
