@@ -78,7 +78,7 @@
 
   // One heat as a ranked list. Tap a surfer to see every wave; the two counting waves are highlighted.
   function heatList(heat, openNames) {
-    var live = heat.status === "live", ol = el("ol", "surfers");
+    var live = heat.status === "live", placings = heat.status === "placings", ol = el("ol", "surfers");
     heat.surfers.forEach(function (s) {
       var li = el("li", "surfer" + (s.rank === 1 ? " lead" : "")), btn = el("button", "surfer-btn");
       btn.type = "button";
@@ -89,16 +89,16 @@
       if (live && s.rank === 1 && s.lead != null && heat.surfers.length > 1) who.appendChild(el("small", "note-lead", "Leads by " + score(s.lead)));
       if (live && s.needed != null) who.appendChild(el("small", "note-need", "Needs " + score(s.needed)));
       btn.appendChild(who);
-      btn.appendChild(el("strong", "tot", s.waves.length || s.total ? score(s.total) : "—"));
+      if (placings) btn.classList.add("no-expand"); else btn.appendChild(el("strong", "tot", s.waves.length || s.total ? score(s.total) : "—"));
       var panel = el("div", "waves"); panel.hidden = !open;
-          if (!s.waves.length) panel.appendChild(el("span", "wave-empty", "No wave scores yet."));
-      else panel.appendChild(el("span", "waves-label", "Waves"));
-      if (s.waves.length) s.waves.forEach(function (w, i) {
+      if (!s.waves.length) panel.appendChild(el("span", "wave-empty", "No wave scores yet."));
+      else s.waves.forEach(function (w, i) {
         var chip = el("span", "wave" + (s.best.indexOf(i) >= 0 ? " best" : ""));
         chip.appendChild(el("small", null, "W" + (i + 1))); chip.appendChild(document.createTextNode(score(w)));
         panel.appendChild(chip);
       });
       btn.addEventListener("click", function () {
+        if (placings) return;
         var now = btn.getAttribute("aria-expanded") !== "true";
         btn.setAttribute("aria-expanded", String(now)); panel.hidden = !now;
         if (now) openNames[s.name] = true; else delete openNames[s.name];
