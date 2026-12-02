@@ -5,7 +5,7 @@
   /* ---------- the few things to edit ---------- */
   var CONFIG = {
     // The Web app URL from Google Apps Script (see Code.gs for the steps).
-    endpoint: "https://script.google.com/macros/s/AKfycbzAkq5uPup8Z5TqHWFrdz2KxmgqjgiqG7H-D3yvrS87X45WgkcLJEKRJbgx2DNTbzud/exec",
+    endpoint: "https://script.google.com/macros/s/AKfycbwE9GdoYtBCYdUBz0urd1dXmit-PEkavRWyLU660XQU6QRsIeztE4OcRjgSjCgDUUm1/exec",
     divisions: ["Open Men", "Open Women", "Masters Men", "Masters Women", "U18 Boys", "U18 Girls", "U14 Boys", "U14 Girls"],
     // Shown until the Google Sheet answers, and if it can't be reached. After setup, the sheet is the source of truth.
     meet: { title: "December meet", date: "", time: "9:00 am", beach: "Beach to be announced", note: "The beach is posted on Instagram at first light on meet day.", signupOpen: true },
@@ -332,12 +332,60 @@
       }).catch(function () { area.textContent = ""; var q = el("section", "panel"); q.appendChild(el("p", "err", "We could not load this heat. Check your connection and try again.")); area.appendChild(q); });
     }
 
+    // Every request goes through one queue, so saves reach the sheet in the order they were made.
+    var queue = Promise.resolve(), pending = 0;
+    function enqueue(fn) { var p = queue.then(fn, fn); queue = p.catch(function () {}); return p; }
+    function stamp() { return "Saved " + new Date().toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", second: "2-digit" }); }
+    function r2(n) { return Math.round(n * 100) / 100; }
+    // Same scoring as the sheet side (best two waves, ties to the higher best wave), so the screen updates before the save finishes.
+    function rescore(h) {
+      var live = h.status === "live";
+      h.surfers.forEach(function (s) {
+        var o = s.waves.map(function (w, i) { return i; }).sort(function (a, b) { return (s.waves[b] - s.waves[a]) || (a - b); });
+        s._b1 = o.length ? s.waves[o[0]] : 0; s._b2 = o.length > 1 ? s.waves[o[1]] : 0; s.total = r2(s._b1 + s._b2);
+        delete s.lead; delete s.needed;
+      });
+      var pos = h.surfers.map(function (s, i) { return { s: s, i: i }; }).sort(function (a, b) {
+        return ((b.s.waves.length ? 1 : 0) - (a.s.waves.length ? 1 : 0)) || (b.s.total - a.s.total) || (b.s._b1 - a.s._b1) || (b.s._b2 - a.s._b2) || (a.i - b.i);
+      });
+      var rank = 0, prev = "";
+      pos.forEach(function (p, n) {
+        if (!p.s.waves.length) { p.s.rank = 0; return; }
+        var key = p.s.total + "|" + p.s._b1 + "|" + p.s._b2;
+        if (key !== prev) { rank = n + 1; prev = key; }
+        p.s.rank = rank;
+      });
+      var scored = pos.filter(function (p) { return p.s.waves.length; }).map(function (p) { return p.s; });
+      if (scored.length) {
+        var leader = scored[0], second = scored[1];
+        leader.lead = r2(leader.total - (second ? second.total : 0));
+        if (live) h.surfers.forEach(function (s) {
+          if (s.rank === 1 || !s.waves.length) return;
+          var need = r2(leader.total - s._b1 + 0.01); if (need <= 10) s.needed = need;
+        });
+      }
+    }
+    // Scores show on screen straight away and save in the background. If a save fails the page reloads from the sheet and says so.
+    function saveWaves(s, arr, focus) {
+      s.waves = arr; rescore(heat); editing = null; focusId = focus || ""; pending++; note = "Saving…"; noteBad = false; renderHeat();
+      var row = s.row, tab = heat.tab;
+      enqueue(function () { return call({ type: "judge_waves", tab: tab, row: row, waves: arr }); }).then(function (d) {
+        if (d && d.auth) return logout();
+        if (!d || !d.ok) throw new Error((d && d.error) || SAVE_ERR);
+        pending--; if (!pending) { note = stamp(); noteBad = false; if ($("jHeat")) renderHeat(); }
+      }).catch(function (e) {
+        pending--; var msg = (e && e.message && e.message !== "Failed to fetch") ? e.message : SAVE_ERR;
+        heat = null; loadHeat(); // show what the sheet really holds
+        note = "A score did not save: " + msg + " Check it below."; noteBad = true;
+      });
+    }
+
     // Save a change. The sheet answers with the heat as it now stands, so what is on screen is always what is saved.
     function mutate(payload, focus) {
       if (busy) return;
       var redraw = false;
       busy = true; note = "Saving…"; noteBad = false; renderHeat();
-      call(Object.assign({ tab: heat.tab }, payload)).then(function (d) {
+      enqueue(function () { return call(Object.assign({ tab: heat.tab }, payload)); }).then(function (d) {
         if (d && d.auth) return logout();
         if (!d || !d.ok) { note = (d && d.error) || SAVE_ERR; noteBad = true; return; }
         heat = d.heat; editing = null; focusId = focus || ""; redraw = patchMeets();
@@ -404,19 +452,19 @@
         var wi = inputBox("je-" + s.row, String(s.waves[ed.i]), "Score", true);
         var save = function () {
           var n = parseScore(wi.value); if (n === null) { note = "Enter a score from 0 to 10."; noteBad = true; renderHeat(); return; }
-          var arr = s.waves.slice(); arr[ed.i] = n; mutate({ type: "judge_waves", row: s.row, waves: arr }, "jw-" + s.row);
+          var arr = s.waves.slice(); arr[ed.i] = n; saveWaves(s, arr, "jw-" + s.row);
         };
         onEnter(wi, save);
         line.appendChild(el("span", "jlabel", "Wave " + (ed.i + 1)));
         line.appendChild(wi); line.appendChild(btn("Save", "", save));
-        line.appendChild(btn("Delete wave", "ghost danger", function () { var arr = s.waves.slice(); arr.splice(ed.i, 1); mutate({ type: "judge_waves", row: s.row, waves: arr }, "jw-" + s.row); }));
+        line.appendChild(btn("Delete wave", "ghost danger", function () { var arr = s.waves.slice(); arr.splice(ed.i, 1); saveWaves(s, arr, "jw-" + s.row); }));
         line.appendChild(btn("Cancel", "ghost", function () { editing = null; renderHeat(); }));
       } else {
         var wn = inputBox("jw-" + s.row, "", s.waves.length >= 15 ? "Max 15 waves" : "Wave " + (s.waves.length + 1) + " score", true);
         if (s.waves.length >= 15) wn.disabled = true;
         var add = function () {
           var n = parseScore(wn.value); if (n === null) { note = "Enter a score from 0 to 10."; noteBad = true; focusId = "jw-" + s.row; renderHeat(); return; }
-          mutate({ type: "judge_waves", row: s.row, waves: s.waves.concat([n]) }, "jw-" + s.row);
+          saveWaves(s, s.waves.concat([n]), "jw-" + s.row);
         };
         onEnter(wn, add);
         line.appendChild(wn); line.appendChild(btn("Add wave", "", add));
