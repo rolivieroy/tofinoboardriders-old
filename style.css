@@ -189,3 +189,12 @@ button.danger { color: var(--danger); border-color: var(--danger); }
 .jacts { display: flex; gap: 8px; }
 .panel > button.small { margin-top: 4px; }
 input[type=date] { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 46px; width: 100%; min-width: 0; }
+
+/* organizer tools, closed heats, past meets */
+.otools { margin-top: 14px; }
+.otools > summary { cursor: pointer; font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.85rem; color: var(--muted); padding: 4px 0; }
+.otools[open] > summary { margin-bottom: 8px; }
+.otools .level { margin-top: 12px; }
+.badge.closed { font-family: var(--font-body); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; background: var(--muted); color: #fff; padding: 2px 9px; border-radius: 999px; display: inline-flex; align-items: center; }
+.jrow.past { align-items: center; justify-content: space-between; }
+.nm-btn:is(span) { cursor: default; }
