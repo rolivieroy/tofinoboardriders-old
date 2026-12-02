@@ -115,12 +115,34 @@
   /* ---------- Past results: meet > division > heat ---------- */
   if ($("resultsList")) (function () {
     var host = $("resultsList"), data = null, st = { meet: "", div: "", heat: "" }, open = {};
+    // Older meets load one at a time, only when someone opens them.
+    function drawLoadingMeet(m) {
+      var box = el("section", "panel");
+      box.appendChild(el("p", "level", "Meet"));
+      box.appendChild(tabRow(data.meets.map(function (x) { return { id: x.dateISO, label: x.title, sub: shortDate(x.dateISO) }; }), st.meet, "Meets",
+        function (id) { st.meet = id; st.div = ""; st.heat = ""; draw(); }));
+      box.appendChild(el("p", "when", [fmtDate(m.dateISO), m.beach].filter(Boolean).join(" · ")));
+      if (m.failed) {
+        box.appendChild(el("p", "err", "We could not load this meet."));
+        var rb = el("button", "ghost small", "Try again"); rb.type = "button";
+        rb.addEventListener("click", function () { m.failed = false; draw(); }); box.appendChild(rb);
+      } else {
+        box.appendChild(loadingBox("Loading results…"));
+        if (!m.loading) {
+          m.loading = true;
+          getJSON("view=resultsmeet&date=" + m.dateISO).then(function (d) { m.divisions = d.meet.divisions; m.loading = false; if (st.meet === m.dateISO) draw(); })
+            .catch(function () { m.loading = false; m.failed = true; if (st.meet === m.dateISO) draw(); });
+        }
+      }
+      host.appendChild(box);
+    }
     function draw() {
       host.textContent = "";
       if (!data.meets.length) return showMessage(host, "No results posted yet.");
       var m = null, i;
       for (i = 0; i < data.meets.length; i++) if (data.meets[i].dateISO === st.meet) m = data.meets[i];
       if (!m) { m = data.meets[0]; st.meet = m.dateISO; st.div = ""; st.heat = ""; }
+      if (!m.divisions) return drawLoadingMeet(m);
       var d = null;
       for (i = 0; i < m.divisions.length; i++) if (m.divisions[i].name === st.div) d = m.divisions[i];
       if (!d) { d = m.divisions[0]; st.div = d ? d.name : ""; st.heat = ""; }
@@ -208,6 +230,7 @@
   if ($("judgeApp")) (function () {
     var host = $("judgeApp"), code = "", meets = [], pick = { tab: "", div: "", heat: "" }, heat = null;
     var busy = false, editing = null, focusId = "", note = "", noteBad = false, form = null;
+    var confirmClose = false, role = "judge", past = [], tool = null, orgNote = "", orgBad = false, orgOpen = false;
     try { code = sessionStorage.getItem("tbcJudgeCode") || ""; var sp = JSON.parse(sessionStorage.getItem("tbcJudgePick") || "null"); if (sp) pick = sp; } catch (e) {}
     function keep() { try { sessionStorage.setItem("tbcJudgeCode", code); sessionStorage.setItem("tbcJudgePick", JSON.stringify(pick)); } catch (e) {} }
     function call(payload) { return send(Object.assign({ code: code }, payload)); }
@@ -236,9 +259,10 @@
       code = c;
       call({ type: "judge_state" }).then(function (d) {
         if (!d || !d.ok) { code = ""; keep(); fail((d && d.error) || "Could not log in."); return; }
-        meets = d.meets; keep(); draw();
+        applyState(d); keep(); draw();
       }).catch(function () { fail("We could not reach the scoring system. Check your connection and try again."); });
     }
+    function applyState(d) { meets = d.meets || []; role = d.role || "judge"; past = d.past || []; }
     function logout() { code = ""; heat = null; try { sessionStorage.removeItem("tbcJudgeCode"); } catch (e) {} showLogin(""); }
 
     function findMeet() { for (var i = 0; i < meets.length; i++) if (meets[i].tab === pick.tab) return meets[i]; return null; }
@@ -249,7 +273,7 @@
       }); });
       return changed;
     }
-    function statusLabel(s) { return s === "live" ? "Live" : s === "complete" ? "Finished" : ""; }
+    function statusLabel(s) { return s === "live" ? "Live" : s === "complete" ? "Finished" : s === "closed" ? "Closed" : ""; }
 
     function draw() {
       host.textContent = "";
@@ -258,7 +282,12 @@
       var out = el("button", "ghost small", "Log out"); out.type = "button"; out.addEventListener("click", logout);
       acts.appendChild(nb); acts.appendChild(out); bar.appendChild(who); bar.appendChild(acts); host.appendChild(bar);
       if (form) return drawForm();
-      if (!meets.length) return host.appendChild(el("section", "panel", "")).appendChild(el("p", "hint", "No meets yet. Tap New meet to create the first one."));
+      if (!meets.length) {
+        var none = el("section", "panel"); none.appendChild(el("p", "hint", "No open meets. Tap New meet to create one."));
+        host.appendChild(none);
+        if (role === "organizer" && past.length) host.appendChild(pastPanel());
+        return;
+      }
       var m = findMeet(), i;
       if (!m) { m = meets[0]; pick.tab = m.tab; pick.div = ""; pick.heat = ""; }
       var d = null; for (i = 0; i < m.divisions.length; i++) if (m.divisions[i].name === pick.div) d = m.divisions[i];
@@ -283,6 +312,7 @@
         "Heats", function (id) { pick.heat = id; heat = null; editing = null; draw(); }, "heats"));
       host.appendChild(box);
       var area = el("div", null); area.id = "jHeat"; host.appendChild(area);
+      if (role === "organizer") { host.appendChild(orgTools(m, d, h)); if (past.length) host.appendChild(pastPanel()); }
       if (heat && heat.tab === pick.tab && heat.division === pick.div && heat.heat === pick.heat) renderHeat();
       else loadHeat();
     }
@@ -315,7 +345,7 @@
         call(payload).then(function (d) {
           if (d && d.auth) return logout();
           if (!d || !d.ok) { err.textContent = (d && d.error) || "That did not save. Try again."; ok.disabled = false; cn.disabled = false; ok.textContent = edit ? "Save changes" : "Create meet"; return; }
-          meets = d.meets; pick.tab = d.tab; pick.div = ""; pick.heat = ""; heat = null; editing = null; form = null; note = ""; draw();
+          applyState(d); pick.tab = d.tab; pick.div = ""; pick.heat = ""; heat = null; editing = null; form = null; note = ""; draw();
         }).catch(function () { err.textContent = "Not saved. Check your connection and try again."; ok.disabled = false; cn.disabled = false; ok.textContent = edit ? "Save changes" : "Create meet"; });
       });
       fn.focus();
@@ -323,6 +353,7 @@
 
     function loadHeat() {
       var area = $("jHeat"); if (!area) return;
+      confirmClose = false;
       area.textContent = ""; var p = el("section", "panel"); p.appendChild(loadingBox("Loading heat…")); area.appendChild(p);
       var want = { tab: pick.tab, division: pick.div, heat: pick.heat };
       call(Object.assign({ type: "judge_heat" }, want)).then(function (d) {
@@ -380,18 +411,124 @@
       });
     }
 
-    // Save a change. The sheet answers with the heat as it now stands, so what is on screen is always what is saved.
-    function mutate(payload, focus) {
+    function failSave(e) { // something did not save: show what the sheet really holds and say so
+      var msg = (e && e.message && e.message !== "Failed to fetch") ? e.message : SAVE_ERR;
+      heat = null; loadHeat(); note = "A change did not save: " + msg + " Check it below."; noteBad = true;
+    }
+    function done() { pending--; if (!pending) { note = stamp(); noteBad = false; if (heat && $("jHeat")) { if (patchMeets()) draw(); else renderHeat(); } } }
+    function send1(payload) {
+      return enqueue(function () { return call(Object.assign({ tab: heat ? heat.tab : pick.tab }, payload)); }).then(function (d) {
+        if (d && d.auth) { logout(); throw new Error("Logged out."); }
+        if (!d || !d.ok) throw new Error((d && d.error) || SAVE_ERR);
+        return d;
+      });
+    }
+    function afterLocal() { note = "Saving…"; noteBad = false; editing = null; if (patchMeets()) draw(); else renderHeat(); }
+
+    // Everything below shows on screen first and saves in the background.
+    function saveStatus(x, key) {
+      heat.status = x; pending++; afterLocal();
+      send1({ type: "judge_status", division: heat.division, heat: heat.heat, status: key }).then(done).catch(function (e) { pending--; failSave(e); });
+    }
+    function addSurfer(raw) {
+      var name = raw.replace(/\s+/g, " ").trim().slice(0, 40);
+      if (name.length < 2) { note = "Enter the surfer's name."; noteBad = true; focusId = "jAddName"; renderHeat(); return; }
+      for (var i = 0; i < heat.surfers.length; i++) if (heat.surfers[i].name.toLowerCase() === name.toLowerCase()) { note = "That name is already in this heat."; noteBad = true; focusId = "jAddName"; renderHeat(); return; }
+      var slot = heat.slots && heat.slots.length ? heat.slots.shift() : 0;
+      focusId = "jAddName";
+      if (!slot) { // no empty row left in the sheet: it adds one, which takes a moment, then the heat reloads
+        busy = true; note = "Adding…"; noteBad = false; renderHeat();
+        send1({ type: "judge_add", division: heat.division, heat: heat.heat, name: name }).then(function () { busy = false; note = stamp(); heat = null; loadHeat(); })
+          .catch(function (e) { busy = false; failSave(e); });
+        return;
+      }
+      var s = { row: slot, name: name, waves: [], total: 0, rank: 0 };
+      heat.surfers.push(s); heat.surfers.sort(function (a, b) { return a.row - b.row; }); rescore(heat); pending++; afterLocal();
+      send1({ type: "judge_add", division: heat.division, heat: heat.heat, name: name, row: slot }).then(function (d) { if (d.row && d.row !== s.row) s.row = d.row; done(); })
+        .catch(function (e) { pending--; failSave(e); });
+    }
+    function saveName(s, raw) {
+      var name = raw.replace(/\s+/g, " ").trim().slice(0, 40);
+      if (name.length < 2) { note = "Enter the surfer's name."; noteBad = true; focusId = "jn-" + s.row; renderHeat(); return; }
+      for (var i = 0; i < heat.surfers.length; i++) if (heat.surfers[i] !== s && heat.surfers[i].name.toLowerCase() === name.toLowerCase()) { note = "That name is already in this heat."; noteBad = true; focusId = "jn-" + s.row; renderHeat(); return; }
+      s.name = name; pending++; focusId = ""; afterLocal();
+      send1({ type: "judge_name", row: s.row, name: name }).then(done).catch(function (e) { pending--; failSave(e); });
+    }
+    function removeSurfer(s) {
+      heat.surfers.splice(heat.surfers.indexOf(s), 1); if (heat.slots) { heat.slots.push(s.row); heat.slots.sort(function (a, b) { return a - b; }); }
+      rescore(heat); pending++; focusId = ""; afterLocal();
+      send1({ type: "judge_name", row: s.row, name: "" }).then(done).catch(function (e) { pending--; failSave(e); });
+    }
+
+    // Organizer tools: change the layout of the open meet, close it, or reopen a past one.
+    function orgDo(payload, label, pickAfter) {
       if (busy) return;
-      var redraw = false;
-      busy = true; note = "Saving…"; noteBad = false; renderHeat();
-      enqueue(function () { return call(Object.assign({ tab: heat.tab }, payload)); }).then(function (d) {
+      busy = true; orgNote = label; orgBad = false; tool = null; draw();
+      call(payload).then(function (d) {
         if (d && d.auth) return logout();
-        if (!d || !d.ok) { note = (d && d.error) || SAVE_ERR; noteBad = true; return; }
-        heat = d.heat; editing = null; focusId = focus || ""; redraw = patchMeets();
-        note = "Saved " + new Date().toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", second: "2-digit" }); noteBad = false;
-      }).catch(function () { note = SAVE_ERR; noteBad = true; })
-        .then(function () { busy = false; if (heat && $("jHeat")) { if (redraw) draw(); else renderHeat(); } });
+        if (!d || !d.ok) { orgNote = (d && d.error) || SAVE_ERR; orgBad = true; return; }
+        applyState(d); if (d.tab) pick.tab = d.tab;
+        pick.div = d.division || ""; pick.heat = d.heat || ""; heat = null; editing = null; orgNote = "Done."; orgBad = false;
+        if (pickAfter) pickAfter(d);
+      }).catch(function () { orgNote = SAVE_ERR; orgBad = true; })
+        .then(function () { busy = false; draw(); });
+    }
+    function orgTools(m, d, h) {
+      var box = el("details", "panel otools"); box.open = orgOpen;
+      box.addEventListener("toggle", function () { orgOpen = box.open; });
+      box.appendChild(el("summary", null, "Organizer tools"));
+      if (orgNote) { var on = el("p", "jnote" + (orgBad ? " bad" : ""), orgNote); on.setAttribute("role", "status"); box.appendChild(on); }
+      function group(title, items) {
+        box.appendChild(el("p", "level", title));
+        var row = el("div", "jrow"); items.forEach(function (b) { row.appendChild(b); }); box.appendChild(row);
+      }
+      function tb(label, kind, cls) {
+        var b = el("button", cls || "ghost small", label); b.type = "button"; b.disabled = busy;
+        b.addEventListener("click", function () { tool = (tool && tool.kind === kind) ? null : { kind: kind, confirm: false }; orgOpen = true; draw(); });
+        return b;
+      }
+      function sure(label, kind, onGo) {
+        var on = tool && tool.kind === kind, b = el("button", "ghost small danger", on ? "Tap again to " + label.toLowerCase() : label); b.type = "button"; b.disabled = busy;
+        b.addEventListener("click", function () { if (!on) { tool = { kind: kind }; orgOpen = true; draw(); } else onGo(); });
+        return b;
+      }
+      group("Division: " + d.name, [tb("Add division", "adddiv"), tb("Rename", "renamediv"), sure("Delete division", "deldiv", function () {
+        orgDo({ type: "judge_deldiv", tab: m.tab, division: d.name }, "Deleting…"); })]);
+      group("Heat: " + h.name, [tb("Add heat", "addheat"), tb("Rename", "renameheat"), sure("Delete heat", "delheat", function () {
+        orgDo({ type: "judge_delheat", tab: m.tab, division: d.name, heat: h.name }, "Deleting…", function () { pick.div = d.name; }); })]);
+      if (tool && /^(adddiv|renamediv|addheat|renameheat)$/.test(tool.kind)) {
+        var kind = tool.kind, f = el("form", "jrow"); f.noValidate = true;
+        var ip = inputBox("jTool", /^rename/.test(kind) ? (kind === "renamediv" ? d.name : h.name) : "", kind === "adddiv" ? "New division name" : kind === "addheat" ? "New heat name" : "New name");
+        var go = el("button", "", "Save"); go.type = "submit"; go.disabled = busy;
+        var cn = el("button", "ghost", "Cancel"); cn.type = "button"; cn.addEventListener("click", function () { tool = null; draw(); });
+        f.appendChild(ip); f.appendChild(go); f.appendChild(cn); box.appendChild(f);
+        f.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var nm = ip.value.trim(); if (!nm) { orgNote = "Enter a name."; orgBad = true; tool = { kind: kind }; draw(); return; }
+          var p = { tab: m.tab, newname: nm };
+          if (kind === "adddiv") orgDo(Object.assign({ type: "judge_adddiv" }, p), "Adding…");
+          if (kind === "renamediv") orgDo(Object.assign({ type: "judge_renamediv", division: d.name }, p), "Saving…", function (r) { pick.heat = h.name; });
+          if (kind === "addheat") orgDo(Object.assign({ type: "judge_addheat", division: d.name }, p), "Adding…");
+          if (kind === "renameheat") orgDo(Object.assign({ type: "judge_renameheat", division: d.name, heat: h.name }, p), "Saving…");
+        });
+        focusId = "jTool";
+      }
+      group("Meet: " + m.title, [sure("Close meet", "closemeet", function () {
+        orgDo({ type: "judge_closemeet", tab: m.tab }, "Closing…"); })]);
+      box.appendChild(el("p", "hint", "Closing a meet saves its results as a snapshot so the website loads faster. Past meets can be reopened to fix a mistake."));
+      return box;
+    }
+    function pastPanel() {
+      var box = el("section", "panel");
+      box.appendChild(el("h3", "heat-title", "Past meets"));
+      past.forEach(function (x) {
+        var r = el("div", "jrow past");
+        r.appendChild(el("span", "jlabel", [x.title, shortDate(x.date)].filter(Boolean).join(" · ")));
+        var b = el("button", "ghost small", "Reopen"); b.type = "button"; b.disabled = busy;
+        b.addEventListener("click", function () { orgDo({ type: "judge_reopenmeet", tab: x.tab }, "Reopening…"); });
+        r.appendChild(b); box.appendChild(r);
+      });
+      return box;
     }
 
     function parseScore(t) {
@@ -413,21 +550,21 @@
     function surferCard(s) {
       var c = el("div", "jcard" + (s.rank === 1 ? " lead" : "")), top = el("div", "jtop");
       var rk = el("span", "rk", s.rank ? String(s.rank) : "–"), who = el("div", "who");
-      var editName = editing && editing.kind === "name" && editing.row === s.row;
+      var ro = heat.status === "closed", editName = !ro && editing && editing.kind === "name" && editing.row === s.row;
       if (editName) {
         var ni = inputBox("jn-" + s.row, s.name, "Surfer name"); who.appendChild(ni);
-        var go = function () { mutate({ type: "judge_name", row: s.row, name: ni.value }, ""); };
+        var go = function () { saveName(s, ni.value); };
         onEnter(ni, go);
         var r = el("div", "jrow");
         r.appendChild(btn("Save name", "", go));
         r.appendChild(btn(editing.confirm ? "Tap again to remove" : "Remove surfer", "ghost danger", function () {
-          if (!editing.confirm) { editing.confirm = true; renderHeat(); } else mutate({ type: "judge_name", row: s.row, name: "" }, "");
+          if (!editing.confirm) { editing.confirm = true; renderHeat(); } else removeSurfer(s);
         }));
         r.appendChild(btn("Cancel", "ghost", function () { editing = null; renderHeat(); }));
         who.appendChild(r);
       } else {
-        var nm = el("button", "nm-btn", s.name); nm.type = "button"; nm.disabled = busy; nm.title = "Tap to rename or remove";
-        nm.addEventListener("click", function () { editing = { kind: "name", row: s.row }; focusId = "jn-" + s.row; renderHeat(); });
+        var nm = ro ? el("span", "nm-btn", s.name) : el("button", "nm-btn", s.name); nm.type = "button"; nm.disabled = busy; nm.title = "Tap to rename or remove";
+        if (!ro) nm.addEventListener("click", function () { editing = { kind: "name", row: s.row }; focusId = "jn-" + s.row; renderHeat(); });
         who.appendChild(nm);
         if (heat.status === "live" && s.rank === 1 && s.lead != null && heat.surfers.length > 1) who.appendChild(el("small", "note-lead", "Leads by " + score(s.lead)));
         if (heat.status === "live" && s.needed != null) who.appendChild(el("small", "note-need", "Needs " + score(s.needed)));
@@ -439,12 +576,13 @@
       var best = bestIdx(s.waves), chips = el("div", "jchips");
       s.waves.forEach(function (w, i) {
         var editW = editing && editing.kind === "wave" && editing.row === s.row && editing.i === i;
-        var ch = el("button", "jchip" + (best.indexOf(i) >= 0 ? " best" : "") + (editW ? " editing" : "")); ch.type = "button"; ch.disabled = busy;
+        var ch = el(ro ? "span" : "button", "jchip" + (best.indexOf(i) >= 0 ? " best" : "") + (editW ? " editing" : "")); ch.type = "button"; ch.disabled = busy;
         ch.appendChild(el("small", null, "W" + (i + 1))); ch.appendChild(document.createTextNode(score(w)));
-        ch.addEventListener("click", function () { editing = { kind: "wave", row: s.row, i: i }; focusId = "je-" + s.row; renderHeat(); });
+        if (!ro) ch.addEventListener("click", function () { editing = { kind: "wave", row: s.row, i: i }; focusId = "je-" + s.row; renderHeat(); });
         chips.appendChild(ch);
       });
       c.appendChild(chips);
+      if (ro) return c;
 
       var ed = editing && editing.kind === "wave" && editing.row === s.row ? editing : null;
       var line = el("div", "jrow");
@@ -479,31 +617,38 @@
       area.textContent = "";
       var box = el("section", "panel jheat");
       var t = el("h3", "heat-title", heat.division + " · " + heat.heat);
-      var b = badge({ status: heat.status }); if (b) t.appendChild(b);
+      var b = badge({ status: heat.status }) || (heat.status === "closed" ? el("span", "badge closed", "Closed") : null); if (b) t.appendChild(b);
       box.appendChild(t);
       if (heat.locked) { box.appendChild(el("p", "hint", "This heat is locked because it only has finishing places. Change it in the sheet.")); area.appendChild(box); return; }
 
-      var seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Heat status");
-      [["none", "Not started", ""], ["live", "Live", "live"], ["complete", "Finished", "complete"]].forEach(function (x) {
-        var sb = el("button", "segbtn" + (heat.status === x[2] ? " on" : ""), x[1]); sb.type = "button"; sb.disabled = busy;
-        sb.setAttribute("aria-pressed", String(heat.status === x[2]));
-        sb.addEventListener("click", function () { if (heat.status !== x[2]) mutate({ type: "judge_status", division: heat.division, heat: heat.heat, status: x[0] }, ""); });
-        seg.appendChild(sb);
-      });
-      box.appendChild(seg);
-      box.appendChild(el("p", "hint", "Set the heat to Live when it starts. It then shows on the Live page, and every score you add appears there within seconds."));
+      var closed = heat.status === "closed";
+      if (!closed) {
+        var seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Heat status");
+        [["none", "Not started", ""], ["live", "Live", "live"], ["complete", "Finished", "complete"]].forEach(function (x) {
+          var sb = el("button", "segbtn" + (heat.status === x[2] ? " on" : ""), x[1]); sb.type = "button"; sb.disabled = busy;
+          sb.setAttribute("aria-pressed", String(heat.status === x[2]));
+          sb.addEventListener("click", function () { if (heat.status !== x[2]) saveStatus(x[2], x[0]); });
+          seg.appendChild(sb);
+        });
+        box.appendChild(seg);
+        box.appendChild(el("p", "hint", "Set the heat to Live when it starts. It then shows on the Live page, and every score you add appears there within seconds."));
+      } else box.appendChild(el("p", "hint", "This heat is closed. Scores and names are locked until it is reopened."));
       var st = el("p", "jnote" + (noteBad ? " bad" : ""), note); st.setAttribute("role", "status"); box.appendChild(st);
 
       if (!heat.surfers.length) box.appendChild(el("p", "hint", "No surfers in this heat yet. Add the first one below."));
       heat.surfers.forEach(function (s) { box.appendChild(surferCard(s)); });
 
-      var addRow = el("div", "jrow jadd"), ai = inputBox("jAddName", "", "Add a surfer (name)");
-      var addGo = function () {
-        if (ai.value.trim().length < 2) { note = "Enter the surfer's name."; noteBad = true; focusId = "jAddName"; renderHeat(); return; }
-        mutate({ type: "judge_add", division: heat.division, heat: heat.heat, name: ai.value }, "jAddName");
-      };
-      onEnter(ai, addGo); addRow.appendChild(ai); addRow.appendChild(btn("Add surfer", "", addGo)); box.appendChild(addRow);
+      if (!closed) {
+        var addRow = el("div", "jrow jadd"), ai = inputBox("jAddName", "", "Add a surfer (name)");
+        var addGo = function () { addSurfer(ai.value); };
+        onEnter(ai, addGo); addRow.appendChild(ai); addRow.appendChild(btn("Add surfer", "", addGo)); box.appendChild(addRow);
+      }
       var more = el("div", "jrow");
+      var cl = closed ? btn("Reopen heat", "", function () { saveStatus("complete", "complete"); })
+        : btn(confirmClose ? "Tap again to close heat" : "Close heat", "ghost small", function () {
+          if (!confirmClose) { confirmClose = true; renderHeat(); } else { confirmClose = false; saveStatus("closed", "closed"); }
+        });
+      more.appendChild(cl);
       more.appendChild(btn("Reload from sheet", "ghost small", function () { heat = null; note = ""; loadHeat(); }));
       box.appendChild(more);
       area.appendChild(box);
