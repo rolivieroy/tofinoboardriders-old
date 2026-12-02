@@ -58,6 +58,20 @@
   // The last answer is kept for this browser tab, so a page can show something the moment it opens while the fresh data loads.
   function memGet(k) { try { return JSON.parse(sessionStorage.getItem("tbc:" + k) || "null"); } catch (e) { return null; } }
   function memSet(k, v) { try { sessionStorage.setItem("tbc:" + k, JSON.stringify(v)); } catch (e) {} }
+  // The Live tab in the menu only shows while a heat is live (the Live page itself still opens if someone goes straight to it).
+  (function liveTab() {
+    var links = [].slice.call(document.querySelectorAll('a[href="live.html"]')).filter(function (a) { return !a.getAttribute("aria-current"); });
+    if (!links.length) return;
+    function show(on) { links.forEach(function (a) { a.hidden = !on; }); }
+    show(!!memGet("islive"));
+    if (!endpointReady()) return;
+    function check() {
+      if (document.hidden) return;
+      getJSON("view=islive").then(function (d) { memSet("islive", !!d.live); show(!!d.live); }).catch(function () {});
+    }
+    check(); setInterval(check, 30000);
+    document.addEventListener("visibilitychange", check);
+  })();
   function loadingBox(text) {
     var d = el("div", "loading"); d.setAttribute("role", "status");
     var sp = el("span", "spin"); sp.setAttribute("aria-hidden", "true");
