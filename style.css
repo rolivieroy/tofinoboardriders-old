@@ -209,3 +209,4 @@ input[type=date] { font: inherit; font-size: 16px; color: var(--ink); background
 .jwho { font-weight: 700; letter-spacing: 0.06em; font-size: 1.05rem; }
 .jwho.seat1 { color: #c8312a; } .jwho.seat2 { color: #2a64c8; } .jwho.seat3 { color: #1f8a5b; } .jwho.seat4 { color: #b27800; }
 .jstate { margin: 8px 0; font-weight: 600; }
+a[hidden] { display: none !important; }
