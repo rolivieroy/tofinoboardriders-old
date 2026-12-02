@@ -249,11 +249,11 @@
       p.appendChild(el("h2", null, "Judges"));
       p.appendChild(el("p", "sub", "Choose who you are, then enter the judges' code from the organizer."));
       p.appendChild(el("p", "level", "Log in as"));
-      p.appendChild(tabRow([{ id: "1", label: "Judge 1", sub: "head judge" }, { id: "2", label: "Judge 2" }, { id: "3", label: "Judge 3" }, { id: "4", label: "Judge 4" }, { id: "0", label: "Organizer", sub: "solo scoring" }],
+      p.appendChild(tabRow([{ id: "1", label: "Judge 1", sub: "head judge" }, { id: "2", label: "Judge 2" }, { id: "3", label: "Judge 3" }, { id: "4", label: "Judge 4" }, { id: "0", label: "Organizer", sub: "tools + solo" }],
         seatPicked ? String(seat) : "", "Log in as", function (id) {
           var typed = ($("j-code") || {}).value || ""; seat = parseInt(id, 10); seatPicked = true; showLogin(""); $("j-code").value = typed; $("j-code").focus();
         }));
-      var fld = el("div", "field"), lb = el("label", null, "Judges' code"); lb.setAttribute("for", "j-code");
+      var fld = el("div", "field"), lb = el("label", null, seatPicked && seat === 0 ? "Organizer code" : "Judges' code"); lb.setAttribute("for", "j-code");
       var inp = el("input"); inp.type = "password"; inp.id = "j-code"; inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "off");
       fld.appendChild(lb); fld.appendChild(inp);
       var err = el("p", "err", msg || ""); err.setAttribute("role", "alert");
@@ -272,6 +272,7 @@
       code = c;
       call({ type: "judge_state" }).then(function (d) {
         if (!d || !d.ok) { code = ""; keep(); fail((d && d.error) || "Could not log in."); return; }
+        if (seat === 0 && d.role !== "organizer") { code = ""; keep(); fail("That is not the organizer code."); return; }
         applyState(d); seatLocked = seat > 0; keep(); startPolling(); setTitle();
         try { history.replaceState(null, "", seat ? "?seat=" + seat : location.pathname); } catch (e) {}
         draw();
@@ -567,9 +568,24 @@
         focusId = "jTool";
       }
       group("Meet: " + m.title, [sure("Close meet", "closemeet", function () {
-        orgDo({ type: "judge_closemeet", tab: m.tab }, "Closing…"); })]);
+        orgDo({ type: "judge_closemeet", tab: m.tab }, "Closing…"); }), tb("Delete meet", "delmeet", "ghost small danger")]);
+      if (tool && tool.kind === "delmeet") box.appendChild(deleteForm(m.tab, m.title));
       box.appendChild(el("p", "hint", "Closing a meet saves its results as a snapshot so the website loads faster. Past meets can be reopened to fix a mistake."));
       return box;
+    }
+    function deleteForm(tab, title) { // deleting a whole meet needs the word DELETE typed
+      var f = el("form", "stack"); f.noValidate = true;
+      f.appendChild(el("p", "err", "This permanently deletes “" + title + "”, its tab and every score. Type DELETE to confirm."));
+      var ip = inputBox("jDelete", "", "Type DELETE"), row = el("div", "jrow");
+      var go = el("button", "danger", "Delete meet"); go.type = "submit"; go.disabled = busy;
+      var cn = el("button", "ghost", "Cancel"); cn.type = "button"; cn.addEventListener("click", function () { tool = null; orgOpen = true; draw(); });
+      row.appendChild(ip); row.appendChild(go); row.appendChild(cn); f.appendChild(row);
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (ip.value.trim() !== "DELETE") { orgNote = "Type DELETE exactly to confirm."; orgBad = true; draw(); return; }
+        orgDo({ type: "judge_deletemeet", tab: tab, confirm: "DELETE" }, "Deleting…");
+      });
+      return f;
     }
     function pastPanel() {
       var box = el("section", "panel");
@@ -579,7 +595,10 @@
         r.appendChild(el("span", "jlabel", [x.title, shortDate(x.date)].filter(Boolean).join(" · ")));
         var b = el("button", "ghost small", "Reopen"); b.type = "button"; b.disabled = busy;
         b.addEventListener("click", function () { orgDo({ type: "judge_reopenmeet", tab: x.tab }, "Reopening…"); });
-        r.appendChild(b); box.appendChild(r);
+        var db = el("button", "ghost small danger", "Delete"); db.type = "button"; db.disabled = busy;
+        db.addEventListener("click", function () { tool = { kind: "delpast", tab: x.tab }; orgOpen = true; draw(); });
+        r.appendChild(b); r.appendChild(db); box.appendChild(r);
+        if (tool && tool.kind === "delpast" && tool.tab === x.tab) box.appendChild(deleteForm(x.tab, x.title || x.tab));
       });
       return box;
     }
