@@ -55,6 +55,9 @@
       .then(function (d) { clearTimeout(t); if (!d || !d.ok) throw new Error((d && d.error) || "bad"); return d; })
       .catch(function (e) { clearTimeout(t); throw e; });
   }
+  // The last answer is kept for this browser tab, so a page can show something the moment it opens while the fresh data loads.
+  function memGet(k) { try { return JSON.parse(sessionStorage.getItem("tbc:" + k) || "null"); } catch (e) { return null; } }
+  function memSet(k, v) { try { sessionStorage.setItem("tbc:" + k, JSON.stringify(v)); } catch (e) {} }
   function loadingBox(text) {
     var d = el("div", "loading"); d.setAttribute("role", "status");
     var sp = el("span", "spin"); sp.setAttribute("aria-hidden", "true");
@@ -173,9 +176,10 @@
       host.appendChild(box);
     }
     if (!endpointReady()) return showMessage(host, "Results are not connected yet.");
-    showLoading(host, "Loading results…");
-    getJSON("view=results").then(function (d) { data = d; draw(); })
-      .catch(function () { showMessage(host, "We could not load the results. Check your connection and try again."); });
+    var seen = memGet("results");
+    if (seen && seen.meets) { data = seen; draw(); } else showLoading(host, "Loading results…");
+    getJSON("view=results").then(function (d) { data = d; memSet("results", d); draw(); })
+      .catch(function () { if (!data) showMessage(host, "We could not load the results. Check your connection and try again."); });
   })();
 
   /* ---------- Live page ---------- */
@@ -216,7 +220,7 @@
       clearTimeout(timer);
       if (document.hidden && data) { schedule(); return; }
       getJSON("view=live" + (pick ? "&date=" + pick : "")).then(function (d) {
-        errs = 0; data = d; pick = d.date; draw(); if ($("liveStamp")) $("liveStamp").textContent = "Updated " + new Date().toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+        errs = 0; data = d; pick = d.date; if (d.heats.length < 40) memSet("live:" + (pick || ""), d); draw(); if ($("liveStamp")) $("liveStamp").textContent = "Updated " + new Date().toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", second: "2-digit" });
       }).catch(function () {
         errs++; if (!data) showMessage(host, "We could not load the scores. Check your connection and try again.");
         else if ($("liveStamp")) $("liveStamp").textContent = "Connection lost. Retrying…";
@@ -224,7 +228,9 @@
     }
     document.addEventListener("visibilitychange", function () { if (!document.hidden && data) load(); });
     if (!endpointReady()) return showMessage(host, "Live scores are not connected yet.");
-    showLoading(host, "Loading scores…"); load();
+    var lastLive = memGet("live:" + (pick || ""));
+    if (lastLive && lastLive.heats) { data = lastLive; pick = lastLive.date; draw(); } else showLoading(host, "Loading scores…");
+    load();
   })();
 
   /* ---------- Judges page: log in, pick a heat, type scores ---------- */
@@ -391,7 +397,7 @@
       call(Object.assign({ type: "judge_heat", seat: seat }, want)).then(function (d) {
         if (want.tab !== pick.tab || want.division !== pick.div || want.heat !== pick.heat) return; // picked something else meanwhile
         if (!d || !d.ok) { if (d && d.auth) return logout(); area.textContent = ""; var q = el("section", "panel"); q.appendChild(el("p", "err", (d && d.error) || "Could not load this heat.")); area.appendChild(q); return; }
-        heat = mapPanel(d.heat); renderHeat();
+        heat = mapPanel(d.heat); heat.rev = d.rev; renderHeat();
       }).catch(function () { area.textContent = ""; var q = el("section", "panel"); q.appendChild(el("p", "err", "We could not load this heat. Check your connection and try again.")); area.appendChild(q); });
     }
 
@@ -401,19 +407,19 @@
     function refreshHeat() { // other judges' scores arrive without the page being reloaded
       if (!seat || !heat || !$("jHeat") || pending || busy || form || document.hidden) return;
       var want = { tab: heat.tab, division: heat.division, heat: heat.heat };
-      call(Object.assign({ type: "judge_heat", seat: seat }, want)).then(function (d) {
-        if (!d || !d.ok || pending || !heat || want.heat !== heat.heat || want.division !== heat.division || want.tab !== heat.tab) return;
-        heat = mapPanel(d.heat); renderHeat();
+      call(Object.assign({ type: "judge_heat", seat: seat, rev: heat.rev || "" }, want)).then(function (d) {
+        if (!d || !d.ok || d.same || pending || !heat || want.heat !== heat.heat || want.division !== heat.division || want.tab !== heat.tab) return;
+        heat = mapPanel(d.heat); heat.rev = d.rev; renderHeat();
       }).catch(function () {});
     }
     function refreshAfterSave(tab) { // fetch the new averages, totals and ranks once the last save is done
       var h = pick; if (h.tab !== tab) return;
       call({ type: "judge_heat", seat: seat, tab: pick.tab, division: pick.div, heat: pick.heat }).then(function (d) {
         if (pending || !d || !d.ok) { return; }
-        heat = mapPanel(d.heat); renderHeat();
+        heat = mapPanel(d.heat); heat.rev = d.rev; renderHeat();
       }).catch(function () { loadHeat(); });
     }
-    function startPolling() { clearInterval(pollTimer); if (seat) pollTimer = setInterval(refreshHeat, 8000); }
+    function startPolling() { clearInterval(pollTimer); if (seat) pollTimer = setInterval(refreshHeat, 5000); }
 
     // Every request goes through one queue, so saves reach the sheet in the order they were made.
     var queue = Promise.resolve(), pending = 0;
