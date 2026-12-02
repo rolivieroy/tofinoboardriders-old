@@ -203,3 +203,9 @@ input[type=date] { font: inherit; font-size: 16px; color: var(--ink); background
 .wave .wj { display: block; font-size: 0.68rem; color: var(--muted); letter-spacing: 0; margin-top: 2px; white-space: nowrap; }
 .jchip .cn { display: block; font-size: 0.66rem; color: var(--muted); }
 .seatbar { padding-bottom: 10px; }
+.jwho { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 1.05rem; color: var(--ink, inherit); }
+.jwho.seat1 { color: #c8312a; } .jwho.seat2 { color: #2a64c8; } .jwho.seat3 { color: #1f8a5b; } .jwho.seat4 { color: #b27800; }
+.jstate { margin: 8px 0; font-weight: 600; }
+.jwho { font-weight: 700; letter-spacing: 0.06em; font-size: 1.05rem; }
+.jwho.seat1 { color: #c8312a; } .jwho.seat2 { color: #2a64c8; } .jwho.seat3 { color: #1f8a5b; } .jwho.seat4 { color: #b27800; }
+.jstate { margin: 8px 0; font-weight: 600; }
